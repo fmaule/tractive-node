@@ -5,6 +5,7 @@ import authPlugin from './modules/auth/auth.plugin';
 import authRoutes from './modules/auth/auth.routes';
 import geofenceRoutes from './modules/geofence/geofence.routes';
 import hardwareRoutes from './modules/hardware/hardware.routes';
+import locationHistoryRoutes from './modules/location/location-history.routes';
 import locationRoutes from './modules/location/location.routes';
 import trackerRoutes from './modules/tracker/tracker.routes';
 import corsPlugin from './plugins/cors.plugin';
@@ -37,6 +38,7 @@ export function buildApp(config: AppConfig): FastifyInstance {
   app.register(authPlugin);
   app.register(authRoutes);
   app.register(locationRoutes);
+  app.register(locationHistoryRoutes);
   app.register(hardwareRoutes);
   app.register(trackerRoutes);
   app.register(geofenceRoutes);
