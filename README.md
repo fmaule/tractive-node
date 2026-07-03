@@ -1,21 +1,13 @@
-# (Unofficial) Tractive REST API — tractive-ts
+# tractive-ts — Unofficial Tractive REST API
 
-[Tractive](https://tractive.com/) is a company that specializes in GPS tracking devices for pets, primarily dogs and cats. These devices allow
-owners to keep tabs on the location of their pets in real-time via a mobile app. The Tractive GPS tracker can be easily
-attached to the pet's collar and uses a combination of GPS, Wi-Fi, and cellular technology to provide accurate location
-data.
+[Tractive](https://tractive.com/) builds GPS tracking devices for pets. Since there is no
+official, documented public API, **tractive-ts** is a maintained wrapper around Tractive's
+internal REST API. It is heavily inspired by the earlier [`unofficial-tractive-rest-api`](https://github.com/fmaule/unofficial-tractive-rest-api)
+NestJS wrapper and was built as a smaller, decorator-free alternative addressing several real
+issues in the original auth flow.
 
-Since Tractive has no official, documented public API, this is a wrapper around their REST API.
-
-> **Important:** This project is in no way affiliated with Tractive. If Tractive wants the project to be removed, please
-> contact the maintainer by email.
-
-## About this rewrite
-
-This is a from-scratch [Fastify](https://fastify.dev/)/TypeScript rewrite of the original NestJS-based
-[`unofficial-tractive-rest-api`](https://github.com/) wrapper, done for a simpler, decorator-free architecture and to fix
-several real bugs in the original auth flow (always-200 responses on error, a stale-token getter, no protection against
-concurrent token refreshes). See "Migrating from the old API" below if you're coming from that project.
+> **Important:** This project is in no way affiliated with Tractive. If Tractive wants the
+> project to be removed, please contact the maintainer by email.
 
 ## Requirements
 
@@ -38,7 +30,8 @@ Copy `.env.example` to `.env` and fill in your Tractive login credentials:
 | `PORT` | Port to listen on | `3002` |
 | `NODE_ENV` | `development` or `production` — controls log formatting | `development` |
 
-The server fails fast at startup (before binding a port) if `TRACTIVE_EMAIL`/`TRACTIVE_PASSWORD` are missing.
+The server fails fast at startup (before binding a port) if `TRACTIVE_EMAIL` /
+`TRACTIVE_PASSWORD` are missing.
 
 ## Running
 
@@ -61,40 +54,36 @@ npm run test:coverage # with coverage
 
 ## API reference
 
+Every `:trackerId` param accepts a comma-separated list for multi-tracker requests.
+
 | Method | Path | Description |
 |---|---|---|
-| GET | `/auth` | Authenticate (or reuse a cached, still-valid token) against Tractive. |
-| GET | `/auth/is-authenticated` | Check whether a currently valid token is cached. |
-| GET | `/location/:trackerId` | Latest known location. Comma-separate multiple tracker ids. |
-| GET | `/hardware/:trackerId` | Latest hardware report (battery, clip state). |
-| GET | `/hardware/battery/:trackerId` | Battery level only. |
-| GET | `/geofences/:trackerId` | Full geofence objects for a tracker (shape, coords, radius, name, active, etc). |
-| GET | `/tracker/:trackerId` | Full tracker status (battery/firmware/capabilities/power-saving zone) — richer than `/hardware`. |
-
-Every `:trackerId` param accepts a comma-separated list for multi-tracker requests.
+| `GET` | `/auth` | Authenticate (or reuse a cached, still-valid token) against Tractive. |
+| `GET` | `/auth/is-authenticated` | Check whether a currently valid token is cached. |
+| `GET` | `/location/:trackerId` | Latest known location. |
+| `GET` | `/hardware/:trackerId` | Latest hardware report (battery, clip state). |
+| `GET` | `/hardware/battery/:trackerId` | Battery level only. |
+| `GET` | `/geofences/:trackerId` | Full geofence objects for a tracker. |
+| `GET` | `/tracker/:trackerId` | Full tracker status — richer than `/hardware`. |
 
 ### Swagger / OpenAPI
 
-Interactive docs are served at [`http://localhost:3002/api`](http://localhost:3002/api), generated dynamically from
-each route's schema — there's no separately-maintained spec file to go stale.
+Interactive docs are served at [`http://localhost:3002/api`](http://localhost:3002/api),
+generated dynamically from each route's schema.
 
-## Migrating from the old API
+## Response contract
 
-This is a **deliberate breaking change** from the old NestJS wrapper's response contract:
+This wrapper returns clean HTTP responses instead of an artificial 200 envelope:
 
-- **Old:** every response, success or failure, returned HTTP 200 with a body like
-  `{ "status": 200, "data": {...}, "message": "..." }`.
-- **New:** success responses (`200`) return the raw Tractive data directly as the JSON body. Errors return the *real*
-  HTTP status code (401, 404, 400, 502, etc.) with a body like `{ "error": { "message": "..." } }`.
+- **Success:** the raw Tractive data is the JSON body, e.g. `{ "latlong": [...] }`.
+- **Error:** the actual HTTP status code (`401`, `404`, `400`, `502`, ...) with a body
+  like `{ "error": { "message": "..." } }`.
 
-Example, fetching a location:
+Before this, some wrappers always returned `200` and wrapped payloads under a `status` /
+`data` / `message` envelope. This project intentionally deviates from that pattern.
 
 ```javascript
-// old
-const res = await fetch('http://localhost:3002/location/mytrackerid');
-const { status, data } = await res.json(); // data.latlong
-
-// new
+// Fetching a location
 const res = await fetch('http://localhost:3002/location/mytrackerid');
 const location = await res.json(); // location.latlong directly
 if (!res.ok) {
@@ -104,7 +93,8 @@ if (!res.ok) {
 
 ## Known limitations
 
-- The auth token cache and per-tracker data cache are both in-memory only — they reset on process restart and are not
-  shared across horizontally-scaled instances.
-- This wraps an undocumented, reverse-engineered API (see [`docs/tractive-api-reference.md`](docs/tractive-api-reference.md))
-  — field shapes may drift without notice.
+- The auth token cache and per-tracker data cache are both in-memory only — they reset on
+  process restart and are not shared across horizontally-scaled instances.
+- This wraps an undocumented, reverse-engineered API — field shapes may drift without notice.
+  See [`docs/tractive-api-reference.md`](docs/tractive-api-reference.md) for the current
+  observed schema.
