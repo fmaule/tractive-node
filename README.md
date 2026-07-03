@@ -1,4 +1,4 @@
-# (Unofficial) Tractive REST API — tractivejs
+# (Unofficial) Tractive REST API — tractive-ts
 
 [Tractive](https://tractive.com/) is a company that specializes in GPS tracking devices for pets, primarily dogs and cats. These devices allow
 owners to keep tabs on the location of their pets in real-time via a mobile app. The Tractive GPS tracker can be easily
