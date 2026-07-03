@@ -95,6 +95,54 @@ describe('app integration', () => {
     expect(response.json().error.message).toContain('short');
   });
 
+  it('GET /location/:trackerId/history proxies bounded position history', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({
+          user_id: 'u',
+          client_id: 'c',
+          expires_at: Math.floor(Date.now() / 1000) + 3600,
+          access_token: 'token-1',
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse([
+          [
+            {
+              time: 1782943252,
+              latlong: [45.6, 13.7],
+              speed: null,
+              course: null,
+              pos_uncertainty: 30,
+              sensor_used: 'GPS',
+            },
+          ],
+        ]),
+      );
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/location/MDQYACER/history?time_from=1782940000&time_to=1782950000',
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual([
+      [
+        {
+          time: 1782943252,
+          latlong: [45.6, 13.7],
+          speed: null,
+          course: null,
+          pos_uncertainty: 30,
+          sensor_used: 'GPS',
+        },
+      ],
+    ]);
+    expect(fetchMock.mock.calls[1][0]).toContain(
+      '/3/tracker/MDQYACER/positions.json_segments?time_from=1782940000&time_to=1782950000',
+    );
+  });
+
   it('GET on an unknown route returns 404 with the {error:{message}} shape', async () => {
     const response = await app.inject({
       method: 'GET',
