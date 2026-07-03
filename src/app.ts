@@ -3,6 +3,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import type { AppConfig } from './config';
 import authPlugin from './modules/auth/auth.plugin';
 import authRoutes from './modules/auth/auth.routes';
+import eventTimelineRoutes from './modules/event-timeline/event-timeline.routes';
 import geofenceRoutes from './modules/geofence/geofence.routes';
 import hardwareRoutes from './modules/hardware/hardware.routes';
 import locationHistoryRoutes from './modules/location/location-history.routes';
@@ -44,6 +45,7 @@ export function buildApp(config: AppConfig): FastifyInstance {
   app.register(trackerRoutes);
   app.register(trackerListRoutes);
   app.register(geofenceRoutes);
+  app.register(eventTimelineRoutes);
 
   return app;
 }

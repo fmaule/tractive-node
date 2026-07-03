@@ -124,6 +124,37 @@ describe('app integration', () => {
     expect(fetchMock.mock.calls[1][0]).toContain('/3/user/user-1/trackers');
   });
 
+  it('GET /events/:petId proxies event timeline filters', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({
+          user_id: 'u',
+          client_id: 'c',
+          expires_at: Math.floor(Date.now() / 1000) + 3600,
+          access_token: 'token-1',
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          paging: {},
+          events: [{ id: 'event-1', type: 'safezoneEnter', occurredAt: '2026-07-02T04:12:49+02:00' }],
+        }),
+      );
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/events/pet-1?timezone=Europe/Rome&types=safezoneEnter,safezoneExit',
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().events).toEqual([
+      { id: 'event-1', type: 'safezoneEnter', occurredAt: '2026-07-02T04:12:49+02:00' },
+    ]);
+    expect(fetchMock.mock.calls[1][0]).toContain(
+      '/api/1/events?petId=pet-1&timezone=Europe%2FRome&types=safezoneEnter&types=safezoneExit',
+    );
+  });
+
   it('GET /location/:trackerId returns 400 for a too-short single tracker id (Fastify schema validation)', async () => {
     const response = await app.inject({
       method: 'GET',
