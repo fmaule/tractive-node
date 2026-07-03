@@ -7,6 +7,7 @@ import geofenceRoutes from './modules/geofence/geofence.routes';
 import hardwareRoutes from './modules/hardware/hardware.routes';
 import locationHistoryRoutes from './modules/location/location-history.routes';
 import locationRoutes from './modules/location/location.routes';
+import trackerListRoutes from './modules/tracker/tracker-list.routes';
 import trackerRoutes from './modules/tracker/tracker.routes';
 import corsPlugin from './plugins/cors.plugin';
 import errorHandlerPlugin from './plugins/error-handler.plugin';
@@ -41,6 +42,7 @@ export function buildApp(config: AppConfig): FastifyInstance {
   app.register(locationHistoryRoutes);
   app.register(hardwareRoutes);
   app.register(trackerRoutes);
+  app.register(trackerListRoutes);
   app.register(geofenceRoutes);
 
   return app;
