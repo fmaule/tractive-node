@@ -72,6 +72,58 @@ describe('app integration', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('GET /trackers returns the current user bulk-hydrated trackers', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({
+          user_id: 'user-1',
+          client_id: 'c',
+          expires_at: Math.floor(Date.now() / 1000) + 3600,
+          access_token: 'token-1',
+        }),
+      )
+      .mockResolvedValueOnce(jsonResponse([{ _id: 'MDQYACER', _type: 'tracker' }]))
+      .mockResolvedValueOnce(
+        jsonResponse([
+          {
+            _id: 'MDQYACER',
+            _type: 'tracker',
+            _version: 'v1',
+            hw_id: 'MDQYACER',
+            model_number: 'TG5',
+            capabilities: [],
+            supported_geofence_types: [],
+            fw_version: '010',
+            battery_save_mode: false,
+            state: 'OPERATIONAL',
+            charging_state: 'NOT_CHARGING',
+            battery_state: 'REGULAR',
+          },
+        ]),
+      );
+
+    const response = await app.inject({ method: 'GET', url: '/trackers' });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual([
+      {
+        _id: 'MDQYACER',
+        _type: 'tracker',
+        _version: 'v1',
+        hw_id: 'MDQYACER',
+        model_number: 'TG5',
+        capabilities: [],
+        supported_geofence_types: [],
+        fw_version: '010',
+        battery_save_mode: false,
+        state: 'OPERATIONAL',
+        charging_state: 'NOT_CHARGING',
+        battery_state: 'REGULAR',
+      },
+    ]);
+    expect(fetchMock.mock.calls[1][0]).toContain('/3/user/user-1/trackers');
+  });
+
   it('GET /location/:trackerId returns 400 for a too-short single tracker id (Fastify schema validation)', async () => {
     const response = await app.inject({
       method: 'GET',
